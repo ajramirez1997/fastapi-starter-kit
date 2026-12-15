@@ -1,0 +1,98 @@
+[project]
+name = "fastapi-starter"
+version = "0.1.0"
+description = "Production-ready FastAPI starter kit: async SQLAlchemy 2.0, MySQL, Alembic, cookie-session auth, OWASP-aligned security."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.165,<1.0",
+    "pydantic-settings>=2.7,<3",
+    "sqlalchemy[asyncio]>=2.0.36,<2.1",
+    "asyncmy>=0.2.10,<0.3",
+    "alembic>=1.14,<2",
+    "pwdlib[argon2]>=0.2.1,<0.3",
+    "slowapi>=0.1.9,<0.2",
+    "httpx>=0.28,<1",
+    "email-validator>=2.2,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3,<10",
+    "pytest-asyncio>=0.25,<2",
+    "aiosqlite>=0.20,<0.22",
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "pip-audit>=2.7",
+    "pytest-cov>=7,<8",
+]
+
+# Official FastAPI CLI: `uv run fastapi dev` / `uv run fastapi run`
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[build-system]
+requires = ["uv_build>=0.13,<1"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = "" # flat layout: app/ at project root instead of src/app
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Skill bundles and docs contain third-party content that must stay verbatim;
+# migrations/versions holds Alembic-generated artifacts.
+extend-exclude = [".agents", ".opencode", "docs", "migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "B",     # bugbear
+    "C4",    # comprehensions
+    "SIM",   # simplify
+    "ASYNC", # async correctness
+    "S",     # bandit (security)
+    "RUF",   # ruff-specific
+]
+ignore = [
+    "B008", # function call in argument default: FastAPI Depends() pattern
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"] # asserts and hardcoded test credentials
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+disallow_any_generics = true
+no_implicit_optional = true
+warn_return_any = true
+warn_unused_ignores = true
+check_untyped_defs = true
+no_implicit_reexport = true
+strict_equality = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = ["slowapi.*", "asyncmy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["app"]
+# SQLAlchemy's async engine executes driver calls inside greenlets; without
+# this, coverage loses line events after the first greenlet switch and
+# reports executed async code as missed.
+concurrency = ["greenlet", "thread"]
